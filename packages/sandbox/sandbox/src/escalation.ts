@@ -156,6 +156,11 @@ export interface EscalationRequest {
  */
 export async function approveEscalation<A, C>(request: EscalationRequest, approval: EscalationApproval<A, C>): Promise<SandboxMode> {
   const { requestedMode: mode, effectiveMode, justification, subject } = request
+  // If the requested mode is already the call's effective mode, it is a no-op grant
+  // (the call already possesses these permissions; allow it to proceed safely).
+  if (mode === effectiveMode) {
+    return effectiveMode as SandboxMode
+  }
   // Strict widening is an EXECUTION check against the call's effective mode —
   // deliberately not a schema constraint (the enum is the closed target
   // vocabulary; the effective mode is per-call truth).

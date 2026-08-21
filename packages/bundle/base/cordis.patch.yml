@@ -411,6 +411,11 @@
       config:
         apiKeyEnv: DEEPSEEK_API_KEY
 
+    - id: web-search-tavily
+      name: '@deepseek-ai/dsh-web-search-tavily'
+      config:
+        apiKey: !!js process.env.TAVILY_API_KEY
+
     - id: tool-web
       name: '@deepseek-ai/dsh-tool-web'
       config:
