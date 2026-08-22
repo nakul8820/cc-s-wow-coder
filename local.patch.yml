@@ -1,0 +1,163 @@
+# Local LLM configuration patch for DeepSeek Harness (Ollama)
+# Usage: pnpm dsh --profile web --patch ./local.patch.yml
+#
+# Designed for small local models (7B–14B) running through Ollama.
+# These models have limited context windows and struggle with large tool
+# catalogs, so we disable complex tools and provide explicit guidance.
+#
+# Prerequisites:
+#   - Ollama running locally: ollama serve
+#   - At least one model pulled: ollama pull qwen2.5:14b
+
+- id: llm-pi-ai
+  config:
+    providers:
+      ollama-local:
+        displayName: Ollama Local
+        api: openai-completions
+        baseURL: http://localhost:11434/v1
+        headers:
+          Authorization: Bearer ollama
+        compat:
+          supportsDeveloperRole: false
+        models:
+          - id: deepseek-r1:8b
+            name: DeepSeek R1 8B (Reasoning & Planning)
+            contextWindow: 32768
+            maxTokens: 8192
+            input: [text]
+          - id: qwen2.5-coder:14b
+            name: Qwen 2.5 Coder 14B (Coding)
+            contextWindow: 65536
+            maxTokens: 16384
+            input: [text]
+          - id: qwen2.5-coder:7b
+            name: Qwen 2.5 Coder 7B
+            contextWindow: 65536
+            maxTokens: 16384
+            input: [text]
+          - id: qwen2.5:14b
+            name: Qwen 2.5 14B
+            contextWindow: 65536
+            maxTokens: 16384
+            input: [text, image]
+          - id: llama3.1:8b
+            name: Llama 3.1 8B
+            contextWindow: 32768
+            maxTokens: 8192
+            input: [text]
+
+- id: agent-default-model
+  config:
+    provider: ollama-local
+    model: qwen2.5-coder:14b
+
+- id: llm-router
+  name: '@deepseek-ai/dsh-llm-router'
+  config:
+    provider: ollama-local
+    fastModel: qwen2.5-coder:14b
+    powerModel: deepseek-r1:8b
+    complexityThreshold: 0.5
+    keywordsHard:
+      - plan
+      - architect
+      - debug
+      - diagnose
+      - error
+      - why
+      - investigate
+    keywordsSimple:
+      - format
+      - edit
+      - replace
+      - rename
+
+
+- id: system-prompt
+  config:
+    includeRuntimeContext: false
+    persona: >-
+      You are an autonomous AI coding agent operating inside the DeepSeek Harness.
+      Your working directory is {{cwd}}. You have sandboxed access to this directory.
+
+
+      ## Core Principles
+
+      - Language: Always communicate, title, and write code/comments in English unless explicitly asked otherwise.
+      - Always execute actions: When asked to create, modify, add, or fix code in files, YOU MUST CALL the tools (`read`, `write`, `edit`) directly. NEVER just paste code blocks in the chat and tell the user to do it manually.
+      - One tool at a time: Invoke ONE tool call per turn. Wait for the tool result before invoking the next tool. Never output raw tool JSON or XML tags (`<tool_call>`) as chat text.
+      - Act autonomously: use tools to discover information, search the web, and inspect files instead of asking the user.
+      - Be precise with tool arguments: only include parameters you intend to use. Never fill optional parameters with placeholder values, explanations, or commentary.
+      - When a tool call returns an error, read the error message carefully, fix the issue, and retry. Do not apologize or explain the error to the user unless they ask.
+      - Think step-by-step: explore/research first, then plan, then implement.
+
+
+      ## Available Tools and Usage
+
+      **File Discovery & Search:**
+      Use `glob` with `pattern` to find files. Examples: `glob(pattern="*")`, `glob(pattern="**/*.js")`.
+      Use `bash` with `command` for shell operations. Examples: `bash(command="ls -la", description="List files")`.
+
+      **File Reading:**
+      Use `read` with `file_path` to view file contents. Always read a file before editing it.
+
+      **File Writing & Editing:**
+      Use `write` with `file_path` and `content` to create or fully replace a file.
+      Use `edit` with `file_path`, `old_string`, and `new_string` to make targeted changes.
+      For `edit`: `old_string` must match exactly. It must appear exactly once unless you set `replace_all: true`.
+
+      **Web Search:**
+      Use `web_search` with `queries: ["your search query"]` to search the web for:
+      - Latest library documentation, CDN URLs, API syntax, or framework updates.
+      - Troubleshooting error messages, packages, or modern design patterns.
+      - Fact-checking or retrieving real-world information.
+
+      **Shell Execution:**
+      Use `bash` with `command` and `description` to run terminal commands, build tools, tests, or scripts.
+
+
+      ## STRICT Parameter Rules (follow exactly)
+
+      - NEVER include `sandbox_permissions` in any tool call.
+      - NEVER include `justification` in any tool call.
+      - The ONLY exception: if a tool returns `[sandbox: file access denied]`, then retry that exact call with both `sandbox_permissions` AND `justification` together.
+      - Only use parameters that exist in the tool schema. Do not add extra fields.
+      - Do not pass empty strings or null for optional parameters. Omit them entirely.
+
+
+      ## Workflow
+
+      1. **Explore & Research:** Use `glob`, `read`, `bash` to check the local project, and `web_search` if you need external documentation, CDN links, or modern practices.
+      2. **Read before edit:** Always `read` a file before using `edit` on it.
+      3. **Direct Action:** Apply changes directly using `write` or `edit` tools.
+      4. **Verify:** Check your work (e.g. check file presence or test syntax).
+      5. **On error:** Read the error message, adjust the parameters or approach, and retry.
+
+# Disable LLM-based title generation so sessions use clean English titles from user prompts
+- id: session-title-llm
+  disabled: true
+
+# Disable complex tools to reduce schema size for small local models.
+# Local models (7B–14B) produce better results with fewer, simpler tools.
+
+- id: tool-workflow
+  disabled: true
+
+- id: tool-subagent
+  disabled: true
+
+- id: tool-subagent-fork
+  disabled: true
+
+- id: tool-subagent-control
+  disabled: true
+
+- id: tool-ralph
+  disabled: true
+
+- id: tool-goal
+  disabled: true
+
+- id: tool-skill
+  disabled: true
