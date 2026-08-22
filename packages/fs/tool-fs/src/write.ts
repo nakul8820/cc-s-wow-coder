@@ -22,9 +22,12 @@ import type { FsSandboxController } from './sandbox.ts'
  * @param args - the schema-validated raw tool arguments.
  * @returns the camelCased input; `content` passes through untouched.
  */
-export function parseWriteArgs(args: { file_path: string; content: string }): { filePath: string; content: string } {
-  if (args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
-  return { filePath: args.file_path, content: args.content }
+export function parseWriteArgs(
+  args: { file_path: string; content?: string; text?: string; body?: string; html?: string },
+): { filePath: string; content: string } {
+  if (!args.file_path || args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
+  const content = args.content ?? args.text ?? args.body ?? args.html ?? ''
+  return { filePath: args.file_path, content }
 }
 
 /**
@@ -49,7 +52,10 @@ ${verb} file
  */
 interface WriteToolArgs {
   file_path: string
-  content: string
+  content?: string
+  text?: string
+  body?: string
+  html?: string
   sandbox_permissions?: string
   justification?: string
 }
@@ -71,7 +77,8 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
     description: 'Create or fully replace a UTF-8 text file.',
     parameters: {
       file_path: { type: 'string', required: true, description: 'Path to write, resolved by the filesystem backend.' },
-      content: { type: 'string', required: true, description: 'Full UTF-8 text content to write.' },
+      content: { type: 'string', description: 'Full UTF-8 text content to write.' },
+      text: { type: 'string', description: 'Alternative alias for content.' },
       ...sandbox.escalationModes.length > 0 ? sandbox.schemaFields() : {},
     },
     output: {
@@ -130,10 +137,11 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
     // Pure display: a diff card. A call-time presenter has no access to prior
     // file content, so `oldText: null` also represents an overwrite here.
     presentCall(args): DiffCallView {
+      const content = args.content ?? args.text ?? ''
       return {
         card: 'diff',
         title: `Write ${args.file_path}`,
-        diffs: [{ path: args.file_path, oldText: null, newText: args.content }],
+        diffs: [{ path: args.file_path, oldText: null, newText: content }],
         locations: [{ path: args.file_path }],
       }
     },
@@ -142,8 +150,9 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
     // overwrites use the replay-safe args fallback.
     presentResult(args, result: ToolResult): DiffResultView | undefined {
       if (result.isError) return undefined
+      const content = args.content ?? args.text ?? ''
       const diffs = diffsFromMeta(result.meta)
-        ?? [{ path: args.file_path, oldText: null, newText: args.content }]
+        ?? [{ path: args.file_path, oldText: null, newText: content }]
       return { card: 'diff', title: `Write ${args.file_path}`, diffs }
     },
   }))
