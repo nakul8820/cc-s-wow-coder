@@ -60,8 +60,8 @@
 
 - id: agent-default-model
   config:
-    provider: ollama-local
-    model: qwen2.5-coder:14b
+    provider: openai
+    model: o3-mini
 
 - id: llm-router
   name: '@deepseek-ai/dsh-llm-router'
@@ -74,16 +74,27 @@
     keywordsHard:
       - plan
       - architect
+      - architecture
       - debug
       - diagnose
       - error
       - why
       - investigate
+      - analyze
+      - orchestrate
+      - multi-step
     keywordsSimple:
+      - write
+      - code
+      - html
+      - css
+      - javascript
+      - typescript
       - format
       - edit
       - replace
       - rename
+
 
 - id: system-prompt
   config:
