@@ -49,15 +49,14 @@
   width: 100%;
   max-width: var(--dsh-composer-card-max-width);
   padding-top: 10px;
-  /* Input stroke: black/0.10 light, white/0.06 dark (figma darkmode note says
-     the input border is one notch weaker than buttons) — exactly the
-     l2-darkmode-thin pair. Fill: the input surface token (elevated in dark). */
-  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  /* Glowing cyan/teal border line & box-shadow */
+  border: 1px solid rgba(0, 229, 255, 0.35);
   border-radius: 22px;
   background: var(--dsw-specific-input-major);
-  box-shadow: var(--dsw-shadow-lv2);
+  box-shadow: 0 0 16px -2px rgba(0, 229, 255, 0.25), 0 0 32px -4px rgba(0, 154, 137, 0.15), var(--dsw-shadow-lv2);
   font-size: 16px;
   line-height: 24px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   /* Elevated surface in dark, same as the menus: the draft scrollport inside
      scrolls once the composer hits its height cap, so the thumb takes the l2
      pair. Declared on the card because the elevation belongs to the surface,
@@ -65,6 +64,27 @@
      (see ui-theme styles/scrollbar.css for the rebinding contract). */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+/* Glowing top accent line across the card */
+.card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #00E5FF 35%, #009A89 65%, transparent 100%);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.8), 0 0 24px rgba(0, 154, 137, 0.5);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: rgba(0, 229, 255, 0.65);
+  box-shadow: 0 0 24px -1px rgba(0, 229, 255, 0.45), 0 0 40px -2px rgba(0, 154, 137, 0.25), var(--dsw-shadow-lv2);
 }
 
 /* No-workspace trigger state: dashed l4 stroke marks the card as a pick-a-
