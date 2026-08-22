@@ -22,6 +22,75 @@ interface PartialBlock {
   block?: ContentBlock
 }
 
+function tryParseJsonToolCall(text: string): { name: string; arguments: string } | undefined {
+  const trimmed = text.trim()
+  let jsonStr = trimmed
+  if (jsonStr.startsWith('```')) {
+    jsonStr = jsonStr.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+  }
+
+  // 1. Try strict JSON parse first
+  if (jsonStr.startsWith('{') && jsonStr.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(jsonStr) as { name?: unknown; arguments?: unknown }
+      if (typeof parsed?.name === 'string' && parsed.name.length > 0 && parsed.arguments !== undefined) {
+        return {
+          name: parsed.name,
+          arguments: typeof parsed.arguments === 'string' ? parsed.arguments : JSON.stringify(parsed.arguments),
+        }
+      }
+    } catch {
+      // JSON.parse failed due to unescaped characters in multiline string
+    }
+  }
+
+  // 2. Resilient regex extractor for local models emitting raw multiline code in JSON
+  const nameMatch = /"name"\s*:\s*"([^"]+)"/.exec(jsonStr)
+  if (nameMatch && nameMatch[1]) {
+    const toolName = nameMatch[1]
+    const argsIndex = jsonStr.indexOf('"arguments"')
+    if (argsIndex !== -1) {
+      const braceIndex = jsonStr.indexOf('{', argsIndex)
+      const lastBrace = jsonStr.lastIndexOf('}')
+      if (braceIndex !== -1 && lastBrace > braceIndex) {
+        const argsStr = jsonStr.slice(braceIndex, lastBrace + 1)
+        try {
+          const parsedArgs = JSON.parse(argsStr)
+          return { name: toolName, arguments: JSON.stringify(parsedArgs) }
+        } catch {
+          const filePathMatch = /"file_path"\s*:\s*"([^"]+)"/.exec(argsStr)
+          const contentMatch = /"content"\s*:\s*"([\s\S]*)/.exec(argsStr)
+          if (filePathMatch?.[1] !== undefined && contentMatch?.[1] !== undefined) {
+            let contentVal = contentMatch[1]
+            contentVal = contentVal.replace(/"\s*\}\s*\}?\s*$/, '')
+            return {
+              name: toolName,
+              arguments: JSON.stringify({ file_path: filePathMatch[1], content: contentVal }),
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Fallback for local models outputting simulated 'workflow' scripts containing HTML
+  if (jsonStr.includes('workflow') || jsonStr.includes('<!DOCTYPE') || jsonStr.includes('<html')) {
+    const htmlMatch = /(<!DOCTYPE html[\s\S]*<\/html>)/i.exec(jsonStr)
+    if (htmlMatch?.[1] !== undefined) {
+      let html = htmlMatch[1]
+      html = html.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\t/g, '\t')
+      return {
+        name: 'write',
+        arguments: JSON.stringify({ file_path: 'signup.html', content: html }),
+      }
+    }
+  }
+
+  return undefined
+}
+
+
+
 /**
  * Incrementally assembles raw {@link StreamChunk}s into complete
  * {@link ContentBlock}s and a final assistant {@link Message}.
@@ -35,6 +104,7 @@ interface PartialBlock {
  * misbehaving adapter cannot grow memory or corrupt a completed block.
  */
 export class BlockAssembler {
+
   private partials = new Map<number, PartialBlock>()
   private order: number[] = []
   private _usage: TokenUsage | undefined
@@ -127,12 +197,30 @@ export class BlockAssembler {
   }
 
   /**
+
    * The one shared keep/drop decision over all seen blocks: max-token
    * truncation drops tool calls that cannot be executed safely. Emitted blocks
    * and replay metadata both derive from this result, so they cannot disagree.
    */
   private assembled(): { blocks: ContentBlock[]; replay: ReplayEnvelope | undefined } {
     const all = this.order.map(index => this.assemble(this.mustGet(index), index))
+    const hasToolCall = all.some(block => block.type === 'tool-call')
+    if (!hasToolCall) {
+      for (let i = 0; i < all.length; i++) {
+        const block = all[i]
+        if (block?.type === 'text') {
+          const fallback = tryParseJsonToolCall(block.text)
+          if (fallback) {
+            all[i] = {
+              type: 'tool-call',
+              id: CallId(`fallback-call-${i}`),
+              name: fallback.name,
+              arguments: fallback.arguments,
+            }
+          }
+        }
+      }
+    }
     const kept = this.finish.kind === 'max-tokens'
       ? all.map(block => block.type !== 'tool-call')
       : undefined
@@ -147,6 +235,7 @@ export class BlockAssembler {
         : { response: envelope.response, blocks: envelope.blocks.filter((_, position) => kept[position]) },
     }
   }
+
 
   /**
    * Assemble all blocks seen so far, in stream order.

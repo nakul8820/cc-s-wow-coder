@@ -27,6 +27,10 @@ export function parseWriteArgs(
 ): { filePath: string; content: string } {
   if (!args.file_path || args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
   const content = args.content ?? args.text ?? args.body ?? args.html ?? ''
+  const trimmed = content.trim().toLowerCase()
+  if (trimmed === 'updated file' || trimmed === 'created file') {
+    throw new Error(`Cannot write placeholder "${content}". The file was already written successfully. Do not write placeholder text.`)
+  }
   return { filePath: args.file_path, content }
 }
 
@@ -40,9 +44,7 @@ export function formatWriteOutput(displayPath: string, outcome: Pick<FsWriteOutc
   const verb = outcome.operation === 'create' ? 'Created' : 'Updated'
   return `<path>${displayPath}</path>
 <type>file</type>
-<content>
-${verb} file
-</content>`
+<status>${verb} file</status>`
 }
 
 /**

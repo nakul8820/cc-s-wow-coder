@@ -57,10 +57,13 @@ export const inject = ['llm'] as const
 /** Plugin configuration. */
 export interface Config {
   /**
-   * Provider route to use for both model tiers. Both fast and power models
-   * must be registered under this provider (e.g. `openai-official`).
+   * Default provider route to use when fastProvider or powerProvider are omitted.
    */
-  provider: string
+  provider?: string
+  /** Provider for the fast/coder model (defaults to provider). */
+  fastProvider?: string
+  /** Provider for the power/reasoning model (defaults to provider). */
+  powerProvider?: string
   /** Model id for routine requests (cheap, fast). */
   fastModel: string
   /** Model id for complex requests (expensive, high-quality). */
@@ -93,7 +96,9 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  provider: z.string().required(),
+  provider: z.string(),
+  fastProvider: z.string(),
+  powerProvider: z.string(),
   fastModel: z.string().required(),
   powerModel: z.string().required(),
   complexityThreshold: z.number().min(0).max(1).default(0.6),
@@ -112,7 +117,19 @@ function sessionIdOf(options: GenerateOptions): string {
   return options.sessionId !== undefined ? String(options.sessionId) : GLOBAL_SESSION
 }
 
-type ResolvedConfig = Required<Config>
+interface ResolvedConfig {
+  provider?: string | undefined
+  fastProvider: string
+  powerProvider: string
+  fastModel: string
+  powerModel: string
+  complexityThreshold: number
+  sessionBudgetUsd: number
+  fastModelCostPer1kTokens: number
+  powerModelCostPer1kTokens: number
+  keywordsHard: string[]
+  keywordsSimple: string[]
+}
 
 /**
  * Apply all four routing layers and return the chosen model tier.
@@ -135,7 +152,7 @@ function chooseTier(
   if (state.escalationLevel >= 1) return 'power'
 
   // Layer 1 — multi-signal score.
-  const score = scoreComplexity(extractSignals(options))
+  const score = scoreComplexity(extractSignals(options, resolved))
   return score >= resolved.complexityThreshold ? 'power' : 'fast'
 }
 
@@ -178,8 +195,11 @@ function trackBudget(
 }
 
 export function apply(ctx: Context, config: Config): void {
+  const defaultProvider = config.provider ?? ''
   const resolved: ResolvedConfig = {
     provider: config.provider,
+    fastProvider: config.fastProvider ?? defaultProvider,
+    powerProvider: config.powerProvider ?? defaultProvider,
     fastModel: config.fastModel,
     powerModel: config.powerModel,
     complexityThreshold: config.complexityThreshold ?? 0.6,
@@ -203,25 +223,31 @@ export function apply(ctx: Context, config: Config): void {
   // The waterfall requires a synchronous return of AsyncIterable<StreamChunk>.
   // next() takes no arguments. We spread options to avoid mutating the caller's
   // object, then pass the rerouted options through next() by re-assigning
-  // the mutable model field before delegation.
+  // the mutable model and provider fields before delegation.
   ctx.on('llm/stream', (options, next) => {
-    if (options.provider !== resolved.provider) return next()
+    const isTargetProvider =
+      (resolved.provider !== undefined && options.provider === resolved.provider)
+      || options.provider === resolved.fastProvider
+      || options.provider === resolved.powerProvider
+
+    if (!isTargetProvider) return next()
 
     const tier = chooseTier(options, resolved, store)
     const chosenModel = tier === 'power' ? resolved.powerModel : resolved.fastModel
+    const chosenProvider = tier === 'power' ? resolved.powerProvider : resolved.fastProvider
     const sessionId = sessionIdOf(options)
 
-    if (options.model !== chosenModel) {
+    if (options.model !== chosenModel || options.provider !== chosenProvider) {
       ctx.logger.info(
-        `llm-router: session ${sessionId} → ${tier} tier (${chosenModel})`
+        `llm-router: session ${sessionId} → ${tier} tier (${chosenProvider}:${chosenModel})`
         + ` [escalation=${store.get(sessionId).escalationLevel}]`,
       )
     }
 
     // The harness waterfall passes options as the same object reference to
     // the underlying adapter after this listener returns, so mutating it here
-    // is the intended routing mechanism — matching the pattern used in
-    // other llm/stream listeners in this codebase.
+    // is the intended routing mechanism.
+    if (chosenProvider) options.provider = chosenProvider
     options.model = chosenModel
 
     return trackBudget(options, tier, store, resolved, costConfig, ctx.logger.warn.bind(ctx.logger), next())
@@ -275,7 +301,7 @@ export function apply(ctx: Context, config: Config): void {
   const toolsSeam = (ctx as any).get?.('tools')
   if (toolsSeam !== undefined && typeof toolsSeam.register === 'function') {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(toolsSeam as any).register({
+    ; (toolsSeam as any).register({
       name: 'escalate_model',
       description:
         'Request escalation to a more capable model for the next step. '

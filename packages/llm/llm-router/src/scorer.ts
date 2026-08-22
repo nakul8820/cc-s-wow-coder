@@ -40,9 +40,10 @@ export interface ScorerConfig {
 
 /** Defaults match common coding-agent workloads. */
 export const DEFAULT_KEYWORDS_HARD: readonly string[] = [
-  'debug', 'why', 'explain', 'architect', 'design', 'refactor',
+  'plan', 'planning', 'architect', 'architecture', 'design', 'debug', 'diagnose',
+  'why', 'explain', 'investigate', 'refactor', 'build', 'create', 'implement',
   'performance', 'security', 'vulnerability', 'concurrency', 'race condition',
-  'memory leak', 'optimize', 'deep dive',
+  'memory leak', 'optimize', 'deep dive', 'multi-step', 'step 1',
 ]
 
 export const DEFAULT_KEYWORDS_SIMPLE: readonly string[] = [
@@ -63,9 +64,13 @@ function messageText(message: Message): string {
  * Extract complexity signals from a request without making any additional
  * API call.
  * @param options - the fully assembled generate options for the upcoming call.
+ * @param config - optional scorer config overrides.
  * @returns signals derived from the message history and request metadata.
  */
-export function extractSignals(options: GenerateOptions): RequestSignals {
+export function extractSignals(
+  options: GenerateOptions,
+  config?: { keywordsHard?: readonly string[]; keywordsSimple?: readonly string[] },
+): RequestSignals {
   const { messages } = options
   let estimatedTokens = 0
   let fileCount = 0
@@ -73,6 +78,9 @@ export function extractSignals(options: GenerateOptions): RequestSignals {
   let toolCallCount = 0
   let hasStackTrace = false
   let hasTestFailure = false
+
+  const hardKeywords = config?.keywordsHard ?? DEFAULT_KEYWORDS_HARD
+  const simpleKeywords = config?.keywordsSimple ?? DEFAULT_KEYWORDS_SIMPLE
 
   // Approximate file references: patterns like `src/foo.ts` or `path/to/file`.
   const filePattern = /\b[\w./\\-]+\.\w{1,6}\b/g
@@ -98,9 +106,9 @@ export function extractSignals(options: GenerateOptions): RequestSignals {
   const lastUser = [...messages].reverse().find(m => m.role === 'user')
   const lastUserText = lastUser !== undefined ? messageText(lastUser).toLowerCase() : ''
 
-  const hardKeywordMatch = DEFAULT_KEYWORDS_HARD.some(kw => lastUserText.includes(kw))
+  const hardKeywordMatch = hardKeywords.some(kw => lastUserText.includes(kw.toLowerCase()))
   const simpleKeywordMatch = !hardKeywordMatch
-    && DEFAULT_KEYWORDS_SIMPLE.some(kw => lastUserText.includes(kw))
+    && simpleKeywords.some(kw => lastUserText.includes(kw.toLowerCase()))
 
   return {
     estimatedTokens,
@@ -127,10 +135,10 @@ export function extractSignals(options: GenerateOptions): RequestSignals {
 export function scoreComplexity(signals: RequestSignals): number {
   let score = 0
 
-  // Hard positive signals
-  if (signals.hardKeywordMatch) score += 0.30
-  if (signals.hasStackTrace) score += 0.25
-  if (signals.hasTestFailure) score += 0.20
+  // Hard positive signals (any of these easily trigger the power tier threshold of 0.3-0.5)
+  if (signals.hardKeywordMatch) score += 0.50
+  if (signals.hasStackTrace) score += 0.40
+  if (signals.hasTestFailure) score += 0.30
 
   // Soft positive signals
   if (signals.estimatedTokens > 1_000) score += 0.10
@@ -140,7 +148,7 @@ export function scoreComplexity(signals: RequestSignals): number {
   if (signals.toolCallCount > 3) score += 0.10 // already in a long task
 
   // Simple-operation discount: reduce score when signals indicate a trivial op
-  if (signals.simpleKeywordMatch) score -= 0.20
+  if (signals.simpleKeywordMatch) score -= 0.30
 
   return Math.max(0, Math.min(1, score))
 }
