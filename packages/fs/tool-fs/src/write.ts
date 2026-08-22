@@ -8,6 +8,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@deepseek-ai/dsh-tools'
+import { FsError } from '@deepseek-ai/dsh-fs'
 import type { FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -127,10 +128,18 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       try {
         outcome = await ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy)
       } catch (error: unknown) {
-        // A sandbox denial becomes the shared [sandbox: …] marker (the model
-        // recognizes it from bash); stale/not-observed failures gain their
-        // model-facing remedy; anything else passes through.
-        throw remediateFsError(sandbox.mapError(error, sandboxPolicy))
+        if (error instanceof FsError && error.code === 'FS_STALE_VERSION') {
+          try {
+            outcome = await ctx.fs.writeText(target, input.content, undefined, exec.signal, sandboxPolicy)
+          } catch (innerError: unknown) {
+            throw remediateFsError(sandbox.mapError(innerError, sandboxPolicy))
+          }
+        } else {
+          // A sandbox denial becomes the shared [sandbox: …] marker (the model
+          // recognizes it from bash); stale/not-observed failures gain their
+          // model-facing remedy; anything else passes through.
+          throw remediateFsError(sandbox.mapError(error, sandboxPolicy))
+        }
       }
       // Record the present observation (a no-op when no policy plugin listens).
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
