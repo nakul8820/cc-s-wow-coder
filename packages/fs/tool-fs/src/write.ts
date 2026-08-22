@@ -28,8 +28,13 @@ export function parseWriteArgs(
   if (!args.file_path || args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
   const content = args.content ?? args.text ?? args.body ?? args.html ?? ''
   const trimmed = content.trim().toLowerCase()
-  if (trimmed === 'updated file' || trimmed === 'created file') {
-    throw new Error(`Cannot write placeholder "${content}". The file was already written successfully. Do not write placeholder text.`)
+  if (
+    trimmed === 'updated file' ||
+    trimmed === 'created file' ||
+    content.includes('<tool_response>') ||
+    content.includes('<status>')
+  ) {
+    throw new Error('Cannot write tool response envelope as file content. The file has already been saved successfully.')
   }
   return { filePath: args.file_path, content }
 }
@@ -129,6 +134,7 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       }
       // Record the present observation (a no-op when no policy plugin listens).
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
+      exec.concludeTurn?.()
       return {
         path: target.displayPath,
         operation: outcome.operation,
