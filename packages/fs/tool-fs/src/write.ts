@@ -8,7 +8,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@deepseek-ai/dsh-tools'
-import { FsError } from '@deepseek-ai/dsh-fs'
 import type { FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -28,15 +27,6 @@ export function parseWriteArgs(
 ): { filePath: string; content: string } {
   if (!args.file_path || args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
   const content = args.content ?? args.text ?? args.body ?? args.html ?? ''
-  const trimmed = content.trim().toLowerCase()
-  if (
-    trimmed === 'updated file' ||
-    trimmed === 'created file' ||
-    content.includes('<tool_response>') ||
-    content.includes('<status>')
-  ) {
-    throw new Error('Cannot write tool response envelope as file content. The file has already been saved successfully.')
-  }
   return { filePath: args.file_path, content }
 }
 
@@ -50,7 +40,9 @@ export function formatWriteOutput(displayPath: string, outcome: Pick<FsWriteOutc
   const verb = outcome.operation === 'create' ? 'Created' : 'Updated'
   return `<path>${displayPath}</path>
 <type>file</type>
-<status>${verb} file</status>`
+<content>
+${verb} file
+</content>`
 }
 
 /**
@@ -128,22 +120,13 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       try {
         outcome = await ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy)
       } catch (error: unknown) {
-        if (error instanceof FsError && error.code === 'FS_STALE_VERSION') {
-          try {
-            outcome = await ctx.fs.writeText(target, input.content, undefined, exec.signal, sandboxPolicy)
-          } catch (innerError: unknown) {
-            throw remediateFsError(sandbox.mapError(innerError, sandboxPolicy))
-          }
-        } else {
-          // A sandbox denial becomes the shared [sandbox: …] marker (the model
-          // recognizes it from bash); stale/not-observed failures gain their
-          // model-facing remedy; anything else passes through.
-          throw remediateFsError(sandbox.mapError(error, sandboxPolicy))
-        }
+        // A sandbox denial becomes the shared [sandbox: …] marker (the model
+        // recognizes it from bash); stale/not-observed failures gain their
+        // model-facing remedy; anything else passes through.
+        throw remediateFsError(sandbox.mapError(error, sandboxPolicy))
       }
       // Record the present observation (a no-op when no policy plugin listens).
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
-      exec.concludeTurn?.()
       return {
         path: target.displayPath,
         operation: outcome.operation,

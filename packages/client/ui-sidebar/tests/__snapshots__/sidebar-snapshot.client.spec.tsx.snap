@@ -26,11 +26,11 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
             style="display: contents;"
           >
             <svg
-              aria-hidden="true"
-              data-content="965fe321"
+              aria-label="CodeBTO Logo"
+              data-content="99dcc87c"
               fill="none"
-              height="17.6580310880829"
-              viewBox="0 0 23.16 17.04"
+              height="24"
+              viewBox="0 0 40 40"
               width="24"
             />
           </div>
@@ -121,11 +121,11 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
               style="display: contents;"
             >
               <svg
-                aria-hidden="true"
-                data-content="965fe321"
+                aria-label="CodeBTO Logo"
+                data-content="99dcc87c"
                 fill="none"
-                height="17.6580310880829"
-                viewBox="0 0 23.16 17.04"
+                height="24"
+                viewBox="0 0 40 40"
                 width="24"
               />
             </div>
@@ -140,7 +140,57 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
               <span
                 class="fallbackBrandName"
               >
-                DSH Local Build
+                <span
+                  style="display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1;"
+                >
+                  <span
+                    style="font-size: 16px; font-weight: 800;"
+                  >
+                    <span
+                      class="bto-title-code"
+                      style="font-weight: 800;"
+                    >
+                      Code
+                    </span>
+                    <span
+                      class="bto-title-bto"
+                      style="font-weight: 900;"
+                    >
+                      BTO
+                    </span>
+                  </span>
+                  <span
+                    class="bto-subtext"
+                    style="font-size: 5.5px; font-weight: 600; letter-spacing: 2px; margin-top: 2px; text-transform: uppercase;"
+                  >
+                    BUILD • TRACK • OPTIMIZE
+                  </span>
+                  <style>
+
+                            .bto-title-code { color: #1E1E1E; }
+                            .bto-title-bto { color: #009A89; }
+                            .bto-subtext { color: #6B7280; }
+
+                            body[data-ds-dark-theme] .bto-title-code,
+                            [data-ds-dark-theme] .bto-title-code,
+                            .dark .bto-title-code { color: #FFFFFF !important; }
+
+                            body[data-ds-dark-theme] .bto-title-bto,
+                            [data-ds-dark-theme] .bto-title-bto,
+                            .dark .bto-title-bto { color: #00D2B8 !important; }
+
+                            body[data-ds-dark-theme] .bto-subtext,
+                            [data-ds-dark-theme] .bto-subtext,
+                            .dark .bto-subtext { color: #9CA3AF !important; }
+
+                            @media (prefers-color-scheme: dark) {
+                              body:not([data-ds-light-theme]) .bto-title-code { color: #FFFFFF !important; }
+                              body:not([data-ds-light-theme]) .bto-title-bto { color: #00D2B8 !important; }
+                              body:not([data-ds-light-theme]) .bto-subtext { color: #9CA3AF !important; }
+                            }
+
+                  </style>
+                </span>
               </span>
               <span
                 class="buildRevision"
@@ -247,11 +297,11 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
               style="display: contents;"
             >
               <svg
-                aria-hidden="true"
-                data-content="965fe321"
+                aria-label="CodeBTO Logo"
+                data-content="99dcc87c"
                 fill="none"
-                height="17.6580310880829"
-                viewBox="0 0 23.16 17.04"
+                height="24"
+                viewBox="0 0 40 40"
                 width="24"
               />
             </div>
@@ -266,7 +316,57 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
               <span
                 class="fallbackBrandName"
               >
-                DSH Local Build
+                <span
+                  style="display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1;"
+                >
+                  <span
+                    style="font-size: 16px; font-weight: 800;"
+                  >
+                    <span
+                      class="bto-title-code"
+                      style="font-weight: 800;"
+                    >
+                      Code
+                    </span>
+                    <span
+                      class="bto-title-bto"
+                      style="font-weight: 900;"
+                    >
+                      BTO
+                    </span>
+                  </span>
+                  <span
+                    class="bto-subtext"
+                    style="font-size: 5.5px; font-weight: 600; letter-spacing: 2px; margin-top: 2px; text-transform: uppercase;"
+                  >
+                    BUILD • TRACK • OPTIMIZE
+                  </span>
+                  <style>
+
+                            .bto-title-code { color: #1E1E1E; }
+                            .bto-title-bto { color: #009A89; }
+                            .bto-subtext { color: #6B7280; }
+
+                            body[data-ds-dark-theme] .bto-title-code,
+                            [data-ds-dark-theme] .bto-title-code,
+                            .dark .bto-title-code { color: #FFFFFF !important; }
+
+                            body[data-ds-dark-theme] .bto-title-bto,
+                            [data-ds-dark-theme] .bto-title-bto,
+                            .dark .bto-title-bto { color: #00D2B8 !important; }
+
+                            body[data-ds-dark-theme] .bto-subtext,
+                            [data-ds-dark-theme] .bto-subtext,
+                            .dark .bto-subtext { color: #9CA3AF !important; }
+
+                            @media (prefers-color-scheme: dark) {
+                              body:not([data-ds-light-theme]) .bto-title-code { color: #FFFFFF !important; }
+                              body:not([data-ds-light-theme]) .bto-title-bto { color: #00D2B8 !important; }
+                              body:not([data-ds-light-theme]) .bto-subtext { color: #9CA3AF !important; }
+                            }
+
+                  </style>
+                </span>
               </span>
               <span
                 class="buildRevision"

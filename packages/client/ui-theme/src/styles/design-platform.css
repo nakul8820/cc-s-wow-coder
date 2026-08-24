@@ -19,17 +19,17 @@ body {
   --dsw-static-blue-800: rgb(30, 64, 175);
   --dsw-static-blue-900: rgb(14, 48, 116);
   --dsw-static-blue-950: rgb(23, 37, 84);
-  --dsw-static-deepseek-100: rgb(228, 237, 253);
-  --dsw-static-deepseek-200: rgb(211, 226, 255);
-  --dsw-static-deepseek-300: rgb(183, 200, 254);
-  --dsw-static-deepseek-400: rgb(103, 158, 254);
-  --dsw-static-deepseek-450: rgb(86, 134, 254);
-  --dsw-static-deepseek-500: rgb(65, 118, 230);
-  --dsw-static-deepseek-50: rgb(237, 243, 254);
-  --dsw-static-deepseek-600: rgb(72, 104, 178);
-  --dsw-static-deepseek-700-delete: rgb(47, 76, 143);
-  --dsw-static-deepseek-800: rgb(52, 65, 91);
-  --dsw-static-deepseek-900: rgb(40, 49, 66);
+  --dsw-static-deepseek-100: rgb(254, 237, 237);
+  --dsw-static-deepseek-200: rgb(254, 211, 211);
+  --dsw-static-deepseek-300: rgb(253, 164, 164);
+  --dsw-static-deepseek-400: rgb(248, 113, 113);
+  --dsw-static-deepseek-450: rgb(239, 68, 68);
+  --dsw-static-deepseek-500: rgb(229, 35, 32);
+  --dsw-static-deepseek-50: rgb(254, 242, 242);
+  --dsw-static-deepseek-600: rgb(198, 26, 24);
+  --dsw-static-deepseek-700-delete: rgb(153, 20, 18);
+  --dsw-static-deepseek-800: rgb(110, 15, 14);
+  --dsw-static-deepseek-900: rgb(65, 10, 9);
   --dsw-static-green-100: rgb(230, 250, 237);
   --dsw-static-green-400: rgb(78, 209, 126);
   --dsw-static-green-500: rgb(34, 197, 94);
@@ -95,17 +95,17 @@ body[data-ds-dark-theme] {
   --dsw-static-blue-800: rgb(30, 64, 175);
   --dsw-static-blue-900: rgb(14, 48, 116);
   --dsw-static-blue-950: rgb(23, 37, 84);
-  --dsw-static-deepseek-100: rgb(228, 237, 253);
-  --dsw-static-deepseek-200: rgb(211, 226, 255);
-  --dsw-static-deepseek-300: rgb(183, 200, 254);
-  --dsw-static-deepseek-400: rgb(103, 158, 254);
-  --dsw-static-deepseek-450: rgb(86, 134, 254);
-  --dsw-static-deepseek-500: rgb(65, 118, 230);
-  --dsw-static-deepseek-50: rgb(237, 243, 254);
-  --dsw-static-deepseek-600: rgb(72, 104, 178);
-  --dsw-static-deepseek-700-delete: rgb(47, 76, 143);
-  --dsw-static-deepseek-800: rgb(52, 65, 91);
-  --dsw-static-deepseek-900: rgb(40, 49, 66);
+  --dsw-static-deepseek-100: rgb(254, 237, 237);
+  --dsw-static-deepseek-200: rgb(254, 211, 211);
+  --dsw-static-deepseek-300: rgb(253, 164, 164);
+  --dsw-static-deepseek-400: rgb(248, 113, 113);
+  --dsw-static-deepseek-450: rgb(239, 68, 68);
+  --dsw-static-deepseek-500: rgb(229, 35, 32);
+  --dsw-static-deepseek-50: rgb(254, 242, 242);
+  --dsw-static-deepseek-600: rgb(198, 26, 24);
+  --dsw-static-deepseek-700-delete: rgb(153, 20, 18);
+  --dsw-static-deepseek-800: rgb(110, 15, 14);
+  --dsw-static-deepseek-900: rgb(65, 10, 9);
   --dsw-static-green-100: rgb(230, 250, 237);
   --dsw-static-green-400: rgb(78, 209, 126);
   --dsw-static-green-500: rgb(34, 197, 94);
@@ -335,4 +335,56 @@ body[data-ds-dark-theme] {
   --dsw-specific-sidebar-nav-item-active: var(--dsw-static-neutral-bluish-750);
   --dsw-specific-sidebar-nav-item-hover: var(--dsw-static-neutral-bluish-850);
   --dsw-specific-tip: var(--dsw-static-neutral-bluish-800);
+}
+
+/* Communication Crafts Brand Tokens & Utilities */
+:root {
+  --cc-brand-red: #E52320;
+  --cc-brand-red-hover: #C61A18;
+  --cc-brand-orange: #FF6B00;
+  --cc-brand-amber: #FFA000;
+  --cc-brand-red-glow: rgba(229, 35, 32, 0.35);
+  --cc-brand-bg: #000000;
+  --cc-glass-card-bg: rgba(12, 12, 14, 0.85);
+  --cc-glass-border: rgba(229, 35, 32, 0.25);
+  --cc-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.cc-glass-card {
+  background: var(--cc-glass-card-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--cc-glass-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px 0 rgba(229, 35, 32, 0.15);
+}
+
+.cc-glow-button {
+  background: linear-gradient(135deg, var(--cc-brand-red) 0%, var(--cc-brand-orange) 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  border-radius: 8px;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+
+.cc-glow-button:hover {
+  box-shadow: 0 0 18px var(--cc-brand-red-glow);
+  transform: translateY(-1px);
+}
+
+.cc-agent-pulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc-brand-red);
+  box-shadow: 0 0 0 0 var(--cc-brand-red-glow);
+  animation: ccPulse 1.8s infinite cubic-bezier(0.66, 0, 0, 1);
+}
+
+@keyframes ccPulse {
+  to {
+    box-shadow: 0 0 0 10px rgba(229, 35, 32, 0);
+  }
 }
