@@ -92,7 +92,7 @@ export function HeroGlow({ className }: { className?: string | undefined }) {
         </filter>
       </defs>
       <g filter={`url(#${glowFilterId})`}>
-        <ellipse cx="525.5" cy="234" rx="425.5" ry="134" fill="#6187D8" fillOpacity="0.08" />
+        <ellipse cx="525.5" cy="234" rx="425.5" ry="134" fill="#E52320" fillOpacity="0.12" />
       </g>
     </svg>
   )
@@ -125,7 +125,57 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
               fallback: <FishLogo size={34} className={css.fish} />,
             })}
           </span>
-          <span className={css.headlineText}>{t('hero.headline')}</span>
+          <span className={css.headlineText}>
+            <span
+              style={{
+                display: 'inline-flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                lineHeight: 1.1,
+                verticalAlign: 'middle',
+              }}
+            >
+              <span style={{ fontSize: '26px', fontWeight: 800 }}>
+                <span className="bto-title-code" style={{ fontWeight: 800 }}>Code</span>
+                <span className="bto-title-bto" style={{ fontWeight: 900 }}>BTO</span>
+              </span>
+              <span
+                style={{
+                  fontSize: '8px',
+                  fontWeight: 600,
+                  letterSpacing: '3px',
+                  marginTop: '3px',
+                  textTransform: 'uppercase',
+                }}
+                className="bto-subtext"
+              >
+                BUILD • TRACK • OPTIMIZE
+              </span>
+              <style>{`
+                .bto-title-code { color: #1E1E1E; }
+                .bto-title-bto { color: #009A89; }
+                .bto-subtext { color: #6B7280; }
+
+                body[data-ds-dark-theme] .bto-title-code,
+                [data-ds-dark-theme] .bto-title-code,
+                .dark .bto-title-code { color: #FFFFFF !important; }
+
+                body[data-ds-dark-theme] .bto-title-bto,
+                [data-ds-dark-theme] .bto-title-bto,
+                .dark .bto-title-bto { color: #00D2B8 !important; }
+
+                body[data-ds-dark-theme] .bto-subtext,
+                [data-ds-dark-theme] .bto-subtext,
+                .dark .bto-subtext { color: #9CA3AF !important; }
+
+                @media (prefers-color-scheme: dark) {
+                  body:not([data-ds-light-theme]) .bto-title-code { color: #FFFFFF !important; }
+                  body:not([data-ds-light-theme]) .bto-title-bto { color: #00D2B8 !important; }
+                  body:not([data-ds-light-theme]) .bto-subtext { color: #9CA3AF !important; }
+                }
+              `}</style>
+            </span>
+          </span>
           <span className={css.previewBadge}>{t('hero.preview')}</span>
         </div>
         <div className={css.body}>

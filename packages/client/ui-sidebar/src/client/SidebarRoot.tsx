@@ -143,7 +143,56 @@ export function SidebarRoot({
                 {renderSlot('sidebar.brand.name', {}, {
                   fallback: (
                     <>
-                      <span className={css.fallbackBrandName}>DSH Local Build</span>
+                      <span className={css.fallbackBrandName}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-start',
+                            lineHeight: 1.1,
+                          }}
+                        >
+                          <span style={{ fontSize: '16px', fontWeight: 800 }}>
+                            <span className="bto-title-code" style={{ fontWeight: 800 }}>Code</span>
+                            <span className="bto-title-bto" style={{ fontWeight: 900 }}>BTO</span>
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '5.5px',
+                              fontWeight: 600,
+                              letterSpacing: '2px',
+                              marginTop: '2px',
+                              textTransform: 'uppercase',
+                            }}
+                            className="bto-subtext"
+                          >
+                            BUILD • TRACK • OPTIMIZE
+                          </span>
+                          <style>{`
+                            .bto-title-code { color: #1E1E1E; }
+                            .bto-title-bto { color: #009A89; }
+                            .bto-subtext { color: #6B7280; }
+
+                            body[data-ds-dark-theme] .bto-title-code,
+                            [data-ds-dark-theme] .bto-title-code,
+                            .dark .bto-title-code { color: #FFFFFF !important; }
+
+                            body[data-ds-dark-theme] .bto-title-bto,
+                            [data-ds-dark-theme] .bto-title-bto,
+                            .dark .bto-title-bto { color: #00D2B8 !important; }
+
+                            body[data-ds-dark-theme] .bto-subtext,
+                            [data-ds-dark-theme] .bto-subtext,
+                            .dark .bto-subtext { color: #9CA3AF !important; }
+
+                            @media (prefers-color-scheme: dark) {
+                              body:not([data-ds-light-theme]) .bto-title-code { color: #FFFFFF !important; }
+                              body:not([data-ds-light-theme]) .bto-title-bto { color: #00D2B8 !important; }
+                              body:not([data-ds-light-theme]) .bto-subtext { color: #9CA3AF !important; }
+                            }
+                          `}</style>
+                        </span>
+                      </span>
                       {process.env.DSH_CLIENT_COMMIT_HASH
                         ? <span className={css.buildRevision}>{process.env.DSH_CLIENT_COMMIT_HASH}</span>
                         : null}
